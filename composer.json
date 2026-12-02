@@ -1,0 +1,75 @@
+{
+    "name": "mohmmadshabrani/laravel-image-engine",
+    "description": "Resumable, checksum-verified image uploads for Laravel: straight to S3 or through your app, checked again on the server, with resized variants and a browser upload queue.",
+    "keywords": [
+        "laravel",
+        "upload",
+        "images",
+        "s3",
+        "multipart",
+        "resumable",
+        "checksum",
+        "media"
+    ],
+    "homepage": "https://github.com/Mohmmadshabrani/laravel-image-engine",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Shabrani",
+            "homepage": "https://github.com/Mohmmadshabrani",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/Mohmmadshabrani/laravel-image-engine/issues",
+        "source": "https://github.com/Mohmmadshabrani/laravel-image-engine"
+    },
+    "require": {
+        "php": "^8.3",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/queue": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "illuminate/validation": "^12.0|^13.0",
+        "intervention/image": "^4.1"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.18",
+        "league/flysystem-aws-s3-v3": "^3.24",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0|^13.0"
+    },
+    "suggest": {
+        "league/flysystem-aws-s3-v3": "Lets browsers upload straight to S3 with signed URLs."
+    },
+    "autoload": {
+        "psr-4": {
+            "Shabrani\\ImageEngine\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Shabrani\\ImageEngine\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Shabrani\\ImageEngine\\ImageEngineServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit --colors=always",
+        "pint": "pint"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

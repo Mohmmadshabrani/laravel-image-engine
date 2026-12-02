@@ -1,0 +1,7 @@
+/vendor
+/node_modules
+/composer.lock
+/yarn.lock
+/package-lock.json
+/.phpunit.cache
+.DS_Store
