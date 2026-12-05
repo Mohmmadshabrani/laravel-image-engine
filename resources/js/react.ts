@@ -65,6 +65,8 @@ export function useMediaUploadQueue() {
     retry: useCallback((clientKey: string) => engine.retry(clientKey), [engine]),
     remove: useCallback((clientKey: string) => engine.remove(clientKey), [engine]),
     dismiss: useCallback((clientKeys: string[]) => engine.dismiss(clientKeys), [engine]),
+    /** Lets go of exactly these items after their owner saved them; the files stay on the server. */
+    forget: useCallback((clientKeys: string[]) => engine.forget(clientKeys), [engine]),
   };
 }
 
