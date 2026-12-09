@@ -18,6 +18,7 @@ export { createSessionApi, DEFAULT_SESSION_URL, type SessionApi } from './sessio
 export { createTokenApi, DEFAULT_TOKEN_URL, sendPart, UploadHttpError, type TokenApi } from './transfer';
 export type * from './types';
 export {
+  isAwaitingSave,
   isUploadActive,
   MediaUploadEngine,
   retryDelayMs,

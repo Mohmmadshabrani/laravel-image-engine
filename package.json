@@ -1,6 +1,6 @@
 {
   "name": "@mohmmadshabrani/laravel-image-engine",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Browser upload queue for mohmmadshabrani/laravel-image-engine: hashing, resumable parts, retries, background sync.",
   "license": "MIT",
   "repository": "github:Mohmmadshabrani/laravel-image-engine",

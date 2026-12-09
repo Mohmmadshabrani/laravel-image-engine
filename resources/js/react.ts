@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { registerMediaUploadWorker } from './background';
 import { createPageUploadEngine } from './page';
-import type { UploadItem } from './types';
+import type { SaveProblem, UploadItem } from './types';
 import { isUploadActive, type MediaUploadEngine, savableMediaIds } from './upload-engine';
 
 const MediaUploadContext = createContext<MediaUploadEngine | null>(null);
@@ -67,6 +67,11 @@ export function useMediaUploadQueue() {
     dismiss: useCallback((clientKeys: string[]) => engine.dismiss(clientKeys), [engine]),
     /** Lets go of exactly these items after their owner saved them; the files stay on the server. */
     forget: useCallback((clientKeys: string[]) => engine.forget(clientKeys), [engine]),
+    /** For a saver that works for the whole app: say why a ready file could not be saved, or `null` to try it again. */
+    setSaveProblem: useCallback(
+      (clientKeys: string[], problem: SaveProblem | null) => engine.setSaveProblem(clientKeys, problem),
+      [engine],
+    ),
   };
 }
 
@@ -77,10 +82,15 @@ export type UseMediaUploadsOptions = {
   /** Where the files come from, shown in the tray ("Ticket #482"). */
   label: string;
   href?: string;
+  /** Nothing will ever save these files: the tray calls them done when ready. */
+  finishedWhenReady?: boolean;
 };
 
-/** A screen's own uploads: add files, then send `readyIds` with the save. */
-export function useMediaUploads({ purpose, scope, label, href }: UseMediaUploadsOptions) {
+/**
+ * A screen's own uploads: add files, then send `readyIds` with the save and `forgetSaved` after it.
+ * A ready file that is still here is awaiting its save (`isAwaitingSave`).
+ */
+export function useMediaUploads({ purpose, scope, label, href, finishedWhenReady }: UseMediaUploadsOptions) {
   const engine = useEngine();
   const all = useSyncExternalStore(engine.subscribe, engine.getSnapshot);
   const items = useMemo(
@@ -93,16 +103,29 @@ export function useMediaUploads({ purpose, scope, label, href }: UseMediaUploads
     readyIds: useMemo(() => savableMediaIds(items), [items]),
     pendingCount: useMemo(() => items.filter(isUploadActive).length, [items]),
     add: useCallback(
-      (files: File[]): Promise<UploadItem[]> => engine.add(files, { purpose, scope, label, href }),
-      [engine, purpose, scope, label, href],
+      (files: File[]): Promise<UploadItem[]> =>
+        engine.add(files, { purpose, scope, label, href, finishedWhenReady }),
+      [engine, purpose, scope, label, href, finishedWhenReady],
     ),
     retry: useCallback((clientKey: string) => engine.retry(clientKey), [engine]),
     remove: useCallback((clientKey: string) => engine.remove(clientKey), [engine]),
-    /** Call after the owner saved: the files stay on the server, the queue lets go of them. */
+    /** Pass `null` to clear a save problem so the saver tries those files again. */
+    setSaveProblem: useCallback(
+      (clientKeys: string[], problem: SaveProblem | null) => engine.setSaveProblem(clientKeys, problem),
+      [engine],
+    ),
+    /**
+     * Call after the owner saved: the files stay on the server, the queue lets go of them. With no
+     * argument it lets go of every ready item of this screen; pass the `clientKey`s that were sent
+     * when more files may have finished while the save ran, so those are not dropped unsaved.
+     */
     forgetSaved: useCallback(
-      () =>
+      (clientKeys?: string[]) =>
         engine.forget(
-          items.filter((item) => item.state === 'ready' || item.state === 'processing').map((item) => item.clientKey),
+          clientKeys ??
+            items
+              .filter((item) => item.state === 'ready' || item.state === 'processing')
+              .map((item) => item.clientKey),
         ),
       [engine, items],
     ),

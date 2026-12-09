@@ -7,6 +7,7 @@ import type {
   MediaPolicies,
   MediaPolicy,
   MediaUploadPlan,
+  SaveProblem,
   StartMediaUploadPayload,
   UploadItem,
   UploadSource,
@@ -187,6 +188,18 @@ export class MediaUploadEngine {
     clientKeys.forEach((key) => this.items.delete(key));
     this.emit();
     await Promise.all(clientKeys.map((key) => this.deps.store.removeItem(key)));
+  }
+
+  /**
+   * A screen's saver says why a ready file could not be saved (or `null` once it can be tried
+   * again). A problem shows the tray again even if the person had hidden the row.
+   */
+  setSaveProblem(clientKeys: string[], problem: SaveProblem | null): void {
+    clientKeys.forEach((key) => {
+      if (this.items.has(key)) {
+        this.update(key, problem ? { saveProblem: problem, dismissed: false } : { saveProblem: null });
+      }
+    });
   }
 
   /** Hides finished items from the tray; screens still see them. */
@@ -557,6 +570,15 @@ export class MediaUploadEngine {
 
 export function isUploadActive(item: UploadItem): boolean {
   return !FINAL_STATES.has(item.state) && item.state !== 'processing';
+}
+
+/**
+ * Uploaded and verified, but no screen has saved it yet. Such a file is not done: the server
+ * deletes media that nothing claims within a day. A saver lets go of it with `forget` once the
+ * owner holds it; files nothing will save say `finishedWhenReady`.
+ */
+export function isAwaitingSave(item: UploadItem): boolean {
+  return item.state === 'ready' && !item.finishedWhenReady;
 }
 
 /** Media ids a screen can send with its save: uploaded and verified, variants optional. */

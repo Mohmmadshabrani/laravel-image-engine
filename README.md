@@ -102,7 +102,7 @@ A media row moves through these statuses: `pending` â†’ `uploaded` (verified) â†
 The browser code ships in this repository as TypeScript source. Install it from GitHub and let your bundler compile it (Vite does this out of the box):
 
 ```bash
-yarn add @mohmmadshabrani/laravel-image-engine@github:Mohmmadshabrani/laravel-image-engine#v1.0.0
+yarn add @mohmmadshabrani/laravel-image-engine@github:Mohmmadshabrani/laravel-image-engine#v1.1.0
 ```
 
 Keep the tag in step with the Composer version.
@@ -132,7 +132,7 @@ function ListingPhotos({ listingId }: { listingId: number }) {
           {item.fileName}: {item.state} {Math.round(item.progress * 100)}% {item.error}
         </p>
       ))}
-      <button disabled={uploads.pendingCount > 0} onClick={() => save(listingId, uploads.readyIds).then(uploads.forgetSaved)}>
+      <button disabled={uploads.pendingCount > 0} onClick={() => save(listingId, uploads.readyIds).then(() => uploads.forgetSaved())}>
         Save
       </button>
     </>
@@ -141,6 +141,8 @@ function ListingPhotos({ listingId }: { listingId: number }) {
 ```
 
 `useMediaUploadQueue()` returns every item in the queue, for an app-wide upload tray.
+
+A ready file is not finished until its owner saves it: `isAwaitingSave(item)` is true until `forgetSaved()` (or the queue's `forget(clientKeys)`) lets go of it, because the server deletes media nothing claims. Pass `finishedWhenReady: true` for files nothing will ever save. A saver that cannot save a ready file reports why with `setSaveProblem(clientKeys, { kind: 'waiting' | 'refused' | 'failed', message })`, and clears it with `null` to try again.
 
 By default the queue calls the session routes with `fetch` and Laravel's `XSRF-TOKEN` cookie. To use your own HTTP client, other URLs or another IndexedDB name, build the engine yourself and pass it to the provider:
 

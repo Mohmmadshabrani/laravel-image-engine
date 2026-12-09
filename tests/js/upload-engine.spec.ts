@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryMediaUploadStore } from '../../resources/js/media-store';
 import { UploadHttpError } from '../../resources/js/transfer';
 import type { Media, MediaPolicies, MediaUploadPlan, UploadItem } from '../../resources/js/types';
-import { MediaUploadEngine, retryDelayMs, savableMediaIds, type UploadEngineDeps } from '../../resources/js/upload-engine';
+import {
+  isAwaitingSave,
+  MediaUploadEngine,
+  retryDelayMs,
+  savableMediaIds,
+  type UploadEngineDeps,
+} from '../../resources/js/upload-engine';
 
 const PART = 4;
 
@@ -254,6 +260,72 @@ describe('MediaUploadEngine', () => {
 
     expect(only(engine).state).toBe('queued');
     expect(sent).toEqual([]);
+  });
+});
+
+describe('a file that is ready but not saved yet', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function twoKeys() {
+    let next = 0;
+    return () => `key-${++next}`;
+  }
+
+  async function readyPair() {
+    const made = setup({ createKey: twoKeys() });
+    await made.engine.add([photo(), photo()], { purpose: 'test', scope: 'lab', label: 'Lab' });
+    await vi.waitFor(() => expect(made.engine.getSnapshot().map((item) => item.state)).toEqual(['ready', 'ready']));
+    return made;
+  }
+
+  it('stays in the queue, awaiting its save, until the screen forgets it', async () => {
+    const { engine } = await readyPair();
+
+    expect(engine.getSnapshot().map(isAwaitingSave)).toEqual([true, true]);
+    expect(savableMediaIds(engine.getSnapshot())).toHaveLength(2);
+  });
+
+  it('is done as soon as it is ready when the screen says nothing will save it', async () => {
+    const { engine } = setup();
+
+    await engine.add([photo()], { purpose: 'test', scope: 'lab', label: 'Lab', finishedWhenReady: true });
+    await vi.waitFor(() => expect(only(engine).state).toBe('ready'));
+
+    expect(only(engine).finishedWhenReady).toBe(true);
+    expect(isAwaitingSave(only(engine))).toBe(false);
+  });
+
+  it('lets go of exactly the keys it is given, in memory and on the device', async () => {
+    const { engine, store } = await readyPair();
+
+    await engine.forget(['key-1']);
+
+    expect(engine.getSnapshot().map((item) => item.clientKey)).toEqual(['key-2']);
+    expect((await store.loadItems()).map((item) => item.clientKey)).toEqual(['key-2']);
+    await engine.forget(['key-1', 'unknown']);
+    expect(engine.getSnapshot()).toHaveLength(1);
+  });
+
+  it('keeps a save problem on the file, shows a hidden row again, and clears it for a new try', async () => {
+    const { engine, store } = await readyPair();
+    engine.dismiss(['key-1']);
+
+    engine.setSaveProblem(['key-1', 'unknown'], { kind: 'refused', message: 'car.jpg: A file could not be read.' });
+
+    const [first, second] = engine.getSnapshot();
+    expect(first.saveProblem).toEqual({ kind: 'refused', message: 'car.jpg: A file could not be read.' });
+    expect(first.dismissed).toBe(false);
+    expect(second.saveProblem ?? null).toBeNull();
+    expect((await store.loadItems()).find((item) => item.clientKey === 'key-1')?.saveProblem?.kind).toBe('refused');
+
+    engine.setSaveProblem(['key-1'], null);
+    expect(engine.getSnapshot()[0].saveProblem).toBeNull();
   });
 });
 

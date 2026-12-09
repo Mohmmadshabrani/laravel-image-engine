@@ -82,6 +82,21 @@ export type UploadSource = {
   scope: string;
   label: string;
   href?: string;
+  /**
+   * An upload is done only when a screen has saved it (`forget`). Set this for files nothing will
+   * ever save (the dev Media lab), so the tray calls them done as soon as they are ready.
+   */
+  finishedWhenReady?: boolean;
+};
+
+/**
+ * Why a file that finished uploading could not be saved by its screen. `waiting`: the save will be
+ * tried again by itself (no connection). `refused`: the server refused this file. `failed`: the
+ * save failed for another reason. The last two wait for the person (Remove, or try again).
+ */
+export type SaveProblem = {
+  kind: 'waiting' | 'refused' | 'failed';
+  message: string;
 };
 
 /** One file in the queue. Everything here is plain data so it can live in IndexedDB. */
@@ -105,4 +120,6 @@ export type UploadItem = UploadSource & {
   /** Hidden from the upload tray; screens still see it. */
   dismissed: boolean;
   createdAt: number;
+  /** Set by the screen's saver when a ready file could not be saved; absent on files saved fine. */
+  saveProblem?: SaveProblem | null;
 };
